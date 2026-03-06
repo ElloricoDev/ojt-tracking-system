@@ -53,9 +53,13 @@ const routes = [
     meta: { roles: ['student', 'supervisor'] },
   },
   {
-    path: '/intern-management',
+    path: '/assignment-management',
     component: InternManagementPage,
     meta: { roles: ['admin'] },
+  },
+  {
+    path: '/intern-management',
+    redirect: '/assignment-management',
   },
   {
     path: '/company-management',

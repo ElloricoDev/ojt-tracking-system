@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ConfirmActionModal from '../components/ui/ConfirmActionModal.vue'
-import FeedbackAlert from '../components/ui/FeedbackAlert.vue'
 import { useAsyncAction } from '../composables/useAsyncAction'
 import { useAuthStore } from '../stores/auth'
 
@@ -60,9 +59,6 @@ const logout = async () => {
       Your account is logged in but restricted until email verification is completed.
       Check your inbox for the verification link, then confirm below.
     </p>
-
-    <FeedbackAlert :message="resendAction.message.value || refreshAction.message.value || ''" type="success" />
-    <FeedbackAlert :message="resendAction.error.value || refreshAction.error.value || logoutAction.error.value || ''" type="error" />
 
     <div class="flex flex-wrap gap-3">
       <button

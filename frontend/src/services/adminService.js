@@ -58,6 +58,14 @@ export const adminService = {
     const { data } = await api.post('/admin/assignments', payload)
     return data
   },
+  async updateAssignment(id, payload) {
+    const { data } = await api.put(`/admin/assignments/${id}`, payload)
+    return data
+  },
+  async deleteAssignment(id) {
+    const { data } = await api.delete(`/admin/assignments/${id}`)
+    return data
+  },
   async exportDtrExcel() {
     return download('/admin/reports/dtr/excel')
   },

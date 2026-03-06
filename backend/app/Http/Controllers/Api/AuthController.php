@@ -20,12 +20,15 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
+        $email = strtolower(trim((string) $request->input('email')));
+        $password = (string) $request->input('password');
+
         $user = User::query()
             ->with('role')
-            ->where('email', $request->input('email'))
+            ->where('email', $email)
             ->first();
 
-        if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
+        if (! $user || ! Hash::check($password, $user->password)) {
             throw ValidationException::withMessages([
                 'email' => ['Invalid credentials.'],
             ]);

@@ -1,6 +1,5 @@
 <script setup>
 import BaseCard from '../components/ui/BaseCard.vue'
-import FeedbackAlert from '../components/ui/FeedbackAlert.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import { useAsyncAction } from '../composables/useAsyncAction'
 import { useFileDownload } from '../composables/useFileDownload'
@@ -29,10 +28,7 @@ const exportActions = [
 
 <template>
   <div class="space-y-5">
-    <PageHeader title="Reports" subtitle="Export OJT and attendance reports for compliance and review." />
-
-    <FeedbackAlert :message="exporter.message.value" type="success" />
-    <FeedbackAlert :message="exporter.error.value" type="error" />
+    <PageHeader title="Reports" subtitle="Export OJT and attendance reports for compliance and review." icon="reports" />
 
     <BaseCard>
       <template #title>Export Reports</template>

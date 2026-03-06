@@ -10,7 +10,7 @@ class UserRepository implements UserRepositoryInterface
 {
     public function paginate(int $perPage = 15): LengthAwarePaginator
     {
-        return User::query()->with('role')->latest()->paginate($perPage);
+        return User::query()->with(['role', 'student', 'supervisor.company'])->latest()->paginate($perPage);
     }
 
     public function create(array $data): User

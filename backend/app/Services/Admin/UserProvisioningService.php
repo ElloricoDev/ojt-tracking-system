@@ -26,7 +26,7 @@ class UserProvisioningService
         $studentProfile = $payload['student_profile'] ?? null;
         $supervisorProfile = $payload['supervisor_profile'] ?? null;
 
-        $this->validateRoleProfilePayload($role->name, $studentProfile, $supervisorProfile);
+        $this->validateRoleProfilePayloadForCreate($role->name, $studentProfile, $supervisorProfile);
 
         /** @var array<string, mixed> $userData */
         $userData = Arr::except($payload, ['student_profile', 'supervisor_profile']);
@@ -57,7 +57,52 @@ class UserProvisioningService
         });
     }
 
-    private function validateRoleProfilePayload(string $roleName, mixed $studentProfile, mixed $supervisorProfile): void
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function update(User $user, array $payload): User
+    {
+        $targetRoleId = (int) ($payload['role_id'] ?? $user->role_id);
+        $targetRole = Role::query()->findOrFail($targetRoleId);
+        $studentProfile = $payload['student_profile'] ?? null;
+        $supervisorProfile = $payload['supervisor_profile'] ?? null;
+
+        $this->validateRoleProfilePayloadForUpdate($user, $targetRole->name, $studentProfile, $supervisorProfile);
+
+        /** @var array<string, mixed> $userData */
+        $userData = Arr::except($payload, ['student_profile', 'supervisor_profile']);
+
+        return DB::transaction(function () use ($user, $userData, $targetRole, $studentProfile, $supervisorProfile): User {
+            $updatedUser = $this->userRepository->update($user, $userData);
+
+            if ($targetRole->name === 'student' && is_array($studentProfile)) {
+                Student::query()->updateOrCreate(
+                    ['user_id' => $updatedUser->id],
+                    [
+                        'school' => $studentProfile['school'],
+                        'course' => $studentProfile['course'],
+                        'required_hours' => (float) $studentProfile['required_hours'],
+                        'completed_hours' => (float) ($studentProfile['completed_hours'] ?? 0),
+                        'internship_status' => $studentProfile['internship_status'] ?? 'pending',
+                    ]
+                );
+            }
+
+            if ($targetRole->name === 'supervisor' && is_array($supervisorProfile)) {
+                Supervisor::query()->updateOrCreate(
+                    ['user_id' => $updatedUser->id],
+                    [
+                        'company_id' => $supervisorProfile['company_id'],
+                        'position' => $supervisorProfile['position'] ?? null,
+                    ]
+                );
+            }
+
+            return $updatedUser->refresh();
+        });
+    }
+
+    private function validateRoleProfilePayloadForCreate(string $roleName, mixed $studentProfile, mixed $supervisorProfile): void
     {
         $errors = [];
 
@@ -66,6 +111,36 @@ class UserProvisioningService
         }
 
         if ($roleName === 'supervisor' && ! is_array($supervisorProfile)) {
+            $errors['supervisor_profile'] = ['Supervisor profile data is required when role is supervisor.'];
+        }
+
+        if ($roleName !== 'student' && is_array($studentProfile)) {
+            $errors['student_profile'] = ['Student profile is only allowed for student role.'];
+        }
+
+        if ($roleName !== 'supervisor' && is_array($supervisorProfile)) {
+            $errors['supervisor_profile'] = ['Supervisor profile is only allowed for supervisor role.'];
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    private function validateRoleProfilePayloadForUpdate(
+        User $user,
+        string $roleName,
+        mixed $studentProfile,
+        mixed $supervisorProfile
+    ): void
+    {
+        $errors = [];
+
+        if ($roleName === 'student' && ! is_array($studentProfile) && ! $user->student()->exists()) {
+            $errors['student_profile'] = ['Student profile data is required when role is student.'];
+        }
+
+        if ($roleName === 'supervisor' && ! is_array($supervisorProfile) && ! $user->supervisor()->exists()) {
             $errors['supervisor_profile'] = ['Supervisor profile data is required when role is supervisor.'];
         }
 

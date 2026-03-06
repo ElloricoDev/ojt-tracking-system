@@ -4,6 +4,7 @@ import BarChart from '../components/charts/BarChart.vue'
 import LineChart from '../components/charts/LineChart.vue'
 import DoughnutChart from '../components/charts/DoughnutChart.vue'
 import BaseCard from '../components/ui/BaseCard.vue'
+import PageHeader from '../components/ui/PageHeader.vue'
 import StatCard from '../components/ui/StatCard.vue'
 import { useDashboardStore } from '../stores/dashboard'
 
@@ -63,14 +64,14 @@ const hoursData = computed(() => {
 
 <template>
   <div class="space-y-5">
-    <h2 class="text-2xl font-bold text-slate-900">Admin Dashboard</h2>
+    <PageHeader title="Admin Dashboard" subtitle="Monitor users, attendance, and OJT performance trends." icon="admin" />
 
     <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      <StatCard label="Total Students" :value="stats.total_students || 0" accent="from-cyan-500 to-teal-500" />
-      <StatCard label="Total Supervisors" :value="stats.total_supervisors || 0" accent="from-indigo-500 to-blue-500" />
-      <StatCard label="Active Internships" :value="stats.active_internships || 0" accent="from-emerald-500 to-lime-500" />
-      <StatCard label="Attendance Logs" :value="stats.attendance_logs || 0" accent="from-amber-500 to-orange-500" />
-      <StatCard label="Late Attendance" :value="stats.late_attendance || 0" accent="from-rose-500 to-red-500" />
+      <StatCard label="Total Students" :value="stats.total_students || 0" icon="student" accent="from-cyan-500 to-teal-500" />
+      <StatCard label="Total Supervisors" :value="stats.total_supervisors || 0" icon="supervisor" accent="from-indigo-500 to-blue-500" />
+      <StatCard label="Active Internships" :value="stats.active_internships || 0" icon="assignment" accent="from-emerald-500 to-lime-500" />
+      <StatCard label="Attendance Logs" :value="stats.attendance_logs || 0" icon="dtr" accent="from-amber-500 to-orange-500" />
+      <StatCard label="Late Attendance" :value="stats.late_attendance || 0" icon="clock" accent="from-rose-500 to-red-500" />
     </div>
 
     <div class="grid gap-4 xl:grid-cols-2">

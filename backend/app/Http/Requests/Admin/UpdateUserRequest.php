@@ -29,6 +29,26 @@ class UpdateUserRequest extends FormRequest
             'is_active' => ['sometimes', 'boolean'],
             'send_verification_email' => ['sometimes', 'boolean'],
             'mark_email_verified' => ['sometimes', 'boolean'],
+            'student_profile' => ['sometimes', 'array'],
+            'student_profile.school' => ['required_with:student_profile', 'string', 'max:255'],
+            'student_profile.course' => ['required_with:student_profile', 'string', 'max:255'],
+            'student_profile.required_hours' => ['required_with:student_profile', 'numeric', 'min:1'],
+            'student_profile.completed_hours' => ['sometimes', 'numeric', 'min:0'],
+            'student_profile.internship_status' => ['sometimes', Rule::in(['pending', 'active', 'completed', 'on_hold'])],
+            'supervisor_profile' => ['sometimes', 'array'],
+            'supervisor_profile.company_id' => ['required_with:supervisor_profile', 'integer', 'exists:companies,id'],
+            'supervisor_profile.position' => ['nullable', 'string', 'max:255'],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('email')) {
+            return;
+        }
+
+        $this->merge([
+            'email' => strtolower(trim((string) $this->input('email'))),
+        ]);
     }
 }

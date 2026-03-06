@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
 import BaseCard from '../components/ui/BaseCard.vue'
-import FeedbackAlert from '../components/ui/FeedbackAlert.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import { useAsyncAction } from '../composables/useAsyncAction'
 import { usePaginatedResource } from '../composables/usePaginatedResource'
@@ -20,7 +19,8 @@ const save = async () => {
 
     const res = await adminService.updateSettings(payload)
     settingsTable.items.value = res.data || []
-    saveSettings.message.value = res.message || 'Settings updated.'
+
+    return res
   }, {
     errorMessage: 'Failed to update settings.',
     clearMessage: false,
@@ -32,11 +32,7 @@ onMounted(settingsTable.load)
 
 <template>
   <div class="space-y-5">
-    <PageHeader title="System Settings" subtitle="Configure global behavior for attendance and reporting." />
-
-    <FeedbackAlert :message="settingsTable.error.value" type="error" />
-    <FeedbackAlert :message="saveSettings.message.value" type="success" />
-    <FeedbackAlert :message="saveSettings.error.value" type="error" />
+    <PageHeader title="System Settings" subtitle="Configure global behavior for attendance and reporting." icon="settings" />
 
     <BaseCard>
       <div class="space-y-3">

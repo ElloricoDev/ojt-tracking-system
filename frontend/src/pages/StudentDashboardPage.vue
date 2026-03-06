@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import LineChart from '../components/charts/LineChart.vue'
 import BaseCard from '../components/ui/BaseCard.vue'
 import BaseTable from '../components/ui/BaseTable.vue'
+import PageHeader from '../components/ui/PageHeader.vue'
 import StatCard from '../components/ui/StatCard.vue'
 import { useDashboardStore } from '../stores/dashboard'
 
@@ -39,13 +40,13 @@ const headers = [
 
 <template>
   <div class="space-y-5">
-    <h2 class="text-2xl font-bold text-slate-900">Student Dashboard</h2>
+    <PageHeader title="Student Dashboard" subtitle="Track hours rendered, attendance, and progress." icon="student" />
 
     <div class="grid gap-4 md:grid-cols-4">
-      <StatCard label="Required Hours" :value="student.required_hours || 0" accent="from-cyan-500 to-sky-500" />
-      <StatCard label="Completed Hours" :value="student.completed_hours || 0" accent="from-emerald-500 to-teal-500" />
-      <StatCard label="Remaining Hours" :value="student.remaining_hours || 0" accent="from-indigo-500 to-blue-500" />
-      <StatCard label="Late Count" :value="attendance.late_count || 0" accent="from-rose-500 to-orange-500" />
+      <StatCard label="Required Hours" :value="student.required_hours || 0" icon="clock" accent="from-cyan-500 to-sky-500" />
+      <StatCard label="Completed Hours" :value="student.completed_hours || 0" icon="checkCircle" accent="from-emerald-500 to-teal-500" />
+      <StatCard label="Remaining Hours" :value="student.remaining_hours || 0" icon="assignment" accent="from-indigo-500 to-blue-500" />
+      <StatCard label="Late Count" :value="attendance.late_count || 0" icon="alertCircle" accent="from-rose-500 to-orange-500" />
     </div>
 
     <BaseCard>

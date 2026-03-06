@@ -9,13 +9,15 @@ use App\Http\Resources\UserResource;
 use App\Models\Role;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use App\Services\Admin\UserProvisioningService;
 use Illuminate\Http\JsonResponse;
 
 class UserManagementController extends Controller
 {
-    public function __construct(private readonly UserRepositoryInterface $userRepository)
-    {
-    }
+    public function __construct(
+        private readonly UserRepositoryInterface $userRepository,
+        private readonly UserProvisioningService $userProvisioningService,
+    ) {}
 
     public function index(): JsonResponse
     {
@@ -45,7 +47,7 @@ class UserManagementController extends Controller
 
         unset($payload['send_verification_email'], $payload['mark_email_verified']);
 
-        $user = $this->userRepository->create($payload);
+        $user = $this->userProvisioningService->create($payload);
 
         if ($markEmailVerified && ! $user->hasVerifiedEmail()) {
             $user->markEmailAsVerified();
@@ -57,14 +59,14 @@ class UserManagementController extends Controller
 
         return response()->json([
             'message' => 'User created.',
-            'data' => new UserResource($user->load('role')),
+            'data' => new UserResource($user->load(['role', 'student', 'supervisor.company'])),
         ], 201);
     }
 
     public function show(User $user): JsonResponse
     {
         return response()->json([
-            'data' => new UserResource($user->load('role')),
+            'data' => new UserResource($user->load(['role', 'student', 'supervisor.company'])),
         ]);
     }
 
@@ -80,7 +82,7 @@ class UserManagementController extends Controller
 
         $originalEmail = $user->email;
         $payload = array_filter($payload, fn ($value) => $value !== null);
-        $updated = $this->userRepository->update($user, $payload);
+        $updated = $this->userProvisioningService->update($user, $payload);
         $emailChanged = array_key_exists('email', $payload) && $payload['email'] !== $originalEmail;
 
         if ($markEmailVerified === true && ! $updated->hasVerifiedEmail()) {
@@ -99,7 +101,7 @@ class UserManagementController extends Controller
 
         return response()->json([
             'message' => 'User updated.',
-            'data' => new UserResource($updated->load('role')),
+            'data' => new UserResource($updated->load(['role', 'student', 'supervisor.company'])),
         ]);
     }
 

@@ -1,20 +1,20 @@
 <script setup>
-import { reactive, ref } from 'vue'
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthLayout from '../layouts/AuthLayout.vue'
 import { useAuthStore } from '../stores/auth'
+import { useToastStore } from '../stores/toast'
 
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
+const toast = useToastStore()
 
 const form = reactive({
   email: 'student@ojt.local',
   password: 'password123',
   device_name: 'vue-spa',
 })
-const error = ref('')
 const verifiedNotice = computed(() => route.query.verified === '1')
 
 const routeByRole = (role) => {
@@ -24,13 +24,14 @@ const routeByRole = (role) => {
 }
 
 const submit = async () => {
-  error.value = ''
-
   try {
-    await auth.login(form)
+    await auth.login({
+      ...form,
+      email: form.email.trim().toLowerCase(),
+    })
     router.push(routeByRole(auth.role))
   } catch (err) {
-    error.value = err.response?.data?.message || 'Unable to log in. Please check your credentials.'
+    toast.show(err.response?.data?.message || 'Unable to log in. Please check your credentials.', 'error')
   }
 }
 </script>
@@ -63,8 +64,6 @@ const submit = async () => {
           required
         />
       </label>
-
-      <p v-if="error" class="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{{ error }}</p>
 
       <button
         type="submit"

@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from 'vue'
 import dayjs from 'dayjs'
 import BaseCard from '../components/ui/BaseCard.vue'
 import BaseTable from '../components/ui/BaseTable.vue'
-import FeedbackAlert from '../components/ui/FeedbackAlert.vue'
 import InputConfirmModal from '../components/ui/InputConfirmModal.vue'
 import PageHeader from '../components/ui/PageHeader.vue'
 import { useAsyncAction } from '../composables/useAsyncAction'
@@ -45,7 +44,10 @@ const headers = computed(() => {
   ]
 
   if (isStudent.value) {
-    return base.filter((column) => column.key !== 'student_name')
+    return [
+      ...base.filter((column) => column.key !== 'student_name'),
+      { key: 'review_notes', label: 'Supervisor Notes' },
+    ]
   }
 
   return [...base, { key: 'actions', label: 'Actions' }]
@@ -57,6 +59,9 @@ const rows = computed(() =>
     student_name: row.student?.name || row.student_name,
     time_in: row.time_in ? dayjs(row.time_in).format('hh:mm A') : '-',
     time_out: row.time_out ? dayjs(row.time_out).format('hh:mm A') : '-',
+    review_notes: row.status === 'rejected'
+      ? (row.rejection_remarks || 'Rejected. No remarks provided.')
+      : '-',
   })),
 )
 
@@ -125,11 +130,8 @@ onMounted(refresh)
     <PageHeader
       title="DTR Page"
       :subtitle="isSupervisor ? 'Review and decide pending attendance logs.' : 'Track attendance and rendered hours.'"
+      icon="dtr"
     />
-
-    <FeedbackAlert :message="dataSource.error.value" type="error" />
-    <FeedbackAlert :message="action.message.value" type="success" />
-    <FeedbackAlert :message="action.error.value" type="error" />
 
     <BaseCard v-if="isStudent" class="space-y-4">
       <template #title>Attendance Actions</template>
@@ -149,6 +151,19 @@ onMounted(refresh)
       <p v-if="dataSource.loading.value" class="mb-3 text-sm text-slate-500">Loading...</p>
 
       <BaseTable :headers="headers" :rows="rows">
+        <template #col-status="{ row }">
+          <span
+            class="rounded px-2 py-1 text-xs font-medium"
+            :class="row.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'"
+          >
+            {{ row.status }}
+          </span>
+        </template>
+
+        <template #col-review_notes="{ row }">
+          <span class="text-sm text-slate-700">{{ row.review_notes }}</span>
+        </template>
+
         <template #col-actions="{ row }">
           <div v-if="isSupervisor" class="flex gap-2">
             <button class="rounded bg-emerald-100 px-3 py-1 text-emerald-700" @click="approve(row.id)">Approve</button>

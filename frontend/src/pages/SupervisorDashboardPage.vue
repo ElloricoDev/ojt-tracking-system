@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import BaseCard from '../components/ui/BaseCard.vue'
 import BaseTable from '../components/ui/BaseTable.vue'
+import PageHeader from '../components/ui/PageHeader.vue'
 import StatCard from '../components/ui/StatCard.vue'
 import { useDashboardStore } from '../stores/dashboard'
 
@@ -38,12 +39,12 @@ const reportRows = computed(() =>
 
 <template>
   <div class="space-y-5">
-    <h2 class="text-2xl font-bold text-slate-900">Supervisor Dashboard</h2>
+    <PageHeader title="Supervisor Dashboard" subtitle="Review intern activity and pending attendance decisions." icon="supervisor" />
 
     <div class="grid gap-4 md:grid-cols-3">
-      <StatCard label="Assigned Interns" :value="stats.assigned_interns || 0" accent="from-cyan-500 to-sky-500" />
-      <StatCard label="Pending Approvals" :value="stats.pending_approvals || 0" accent="from-amber-500 to-orange-500" />
-      <StatCard label="Late Attendance" :value="stats.late_attendance || 0" accent="from-rose-500 to-red-500" />
+      <StatCard label="Assigned Interns" :value="stats.assigned_interns || 0" icon="users" accent="from-cyan-500 to-sky-500" />
+      <StatCard label="Pending Approvals" :value="stats.pending_approvals || 0" icon="assignment" accent="from-amber-500 to-orange-500" />
+      <StatCard label="Late Attendance" :value="stats.late_attendance || 0" icon="clock" accent="from-rose-500 to-red-500" />
     </div>
 
     <BaseCard>

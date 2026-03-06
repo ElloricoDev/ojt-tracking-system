@@ -24,6 +24,20 @@ class UserResource extends JsonResource
                 'id' => $this->role?->id,
                 'name' => $this->role?->name,
             ]),
+            'student' => $this->whenLoaded('student', fn () => $this->student ? [
+                'id' => $this->student->id,
+                'school' => $this->student->school,
+                'course' => $this->student->course,
+                'required_hours' => (float) $this->student->required_hours,
+                'completed_hours' => (float) $this->student->completed_hours,
+                'internship_status' => $this->student->internship_status,
+            ] : null),
+            'supervisor' => $this->whenLoaded('supervisor', fn () => $this->supervisor ? [
+                'id' => $this->supervisor->id,
+                'company_id' => $this->supervisor->company_id,
+                'company_name' => $this->supervisor->company?->company_name,
+                'position' => $this->supervisor->position,
+            ] : null),
         ];
     }
 }
