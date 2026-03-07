@@ -58,4 +58,19 @@ class Student extends Model
     {
         return $this->hasMany(AttendanceSession::class);
     }
+
+    public function attendanceLogs(): HasMany
+    {
+        return $this->hasMany(AttendanceLog::class, 'intern_id');
+    }
+
+    public function dtrRecords(): HasMany
+    {
+        return $this->hasMany(DtrRecord::class, 'intern_id');
+    }
+
+    public function internSchedule(): HasOne
+    {
+        return $this->hasOne(InternSchedule::class, 'intern_id');
+    }
 }

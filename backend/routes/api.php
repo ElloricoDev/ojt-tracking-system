@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\Admin\InternManagementController;
 use App\Http\Controllers\Api\Admin\ReportExportController;
 use App\Http\Controllers\Api\Admin\SystemSettingController;
 use App\Http\Controllers\Api\Admin\UserManagementController;
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DailyReportController;
 use App\Http\Controllers\Api\DtrController;
@@ -30,12 +32,19 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::post('/email/verification-notification', [VerificationController::class, 'resend'])->middleware('throttle:6,1');
 
-    Route::middleware(['verified', 'role:student'])->group(function () {
+    Route::middleware(['verified', 'role:student,intern'])->group(function () {
         Route::get('/student/dashboard', [StudentDashboardController::class, 'index']);
 
         Route::post('/dtr/time-in', [DtrController::class, 'timeIn']);
         Route::post('/dtr/time-out', [DtrController::class, 'timeOut']);
         Route::get('/dtr/history', [DtrController::class, 'history']);
+
+        Route::post('/attendance/time-in', [AttendanceController::class, 'timeIn']);
+        Route::post('/attendance/time-out', [AttendanceController::class, 'timeOut']);
+        Route::get('/dtr/my-records', [DtrController::class, 'myRecords']);
+        Route::get('/dtr/monthly', [DtrController::class, 'monthly']);
+        Route::get('/dtr/monthly/pdf', [DtrController::class, 'monthlyPdf']);
+        Route::post('/dtr/past-progress', [DtrController::class, 'addPastProgress']);
 
         Route::post('/daily-report', [DailyReportController::class, 'store']);
         Route::get('/daily-report', [DailyReportController::class, 'index']);
@@ -52,6 +61,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::prefix('admin')->middleware(['verified', 'role:admin'])->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index']);
+        Route::get('/interns', [AdminController::class, 'interns']);
+        Route::get('/dtr-reports', [AdminController::class, 'dtrReports']);
 
         Route::apiResource('users', UserManagementController::class);
         Route::apiResource('companies', CompanyManagementController::class);

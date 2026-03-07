@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\DtrRecord;
 use App\Models\DtrLog;
 use App\Models\OjtAssignment;
 use App\Models\Student;
@@ -81,12 +82,85 @@ class DashboardAnalyticsService
 
     public function studentPayload(Student $student): array
     {
-        $summary = DtrLog::query()
+        $legacySummary = DtrLog::query()
             ->where('student_id', $student->id)
             ->selectRaw('COUNT(*) as total_logs')
             ->selectRaw('SUM(total_hours) as total_hours')
             ->selectRaw('SUM(CASE WHEN is_late = 1 THEN 1 ELSE 0 END) as total_late')
             ->first();
+
+        $recordSummary = DtrRecord::query()
+            ->where('intern_id', $student->id)
+            ->where('status', '!=', 'rejected')
+            ->selectRaw('COUNT(*) as total_logs')
+            ->selectRaw('SUM(total_hours) as total_hours')
+            ->selectRaw("SUM(CASE WHEN LOWER(COALESCE(remarks, '')) LIKE '%late%' THEN 1 ELSE 0 END) as total_late")
+            ->first();
+
+        $totalLogs = (int) ($legacySummary?->total_logs ?? 0) + (int) ($recordSummary?->total_logs ?? 0);
+        $totalRenderedHours = round((float) ($legacySummary?->total_hours ?? 0) + (float) ($recordSummary?->total_hours ?? 0), 2);
+        $lateCount = (int) ($legacySummary?->total_late ?? 0) + (int) ($recordSummary?->total_late ?? 0);
+        $completedHours = max((float) $student->completed_hours, $totalRenderedHours);
+
+        $legacyRecent = DtrLog::query()
+            ->where('student_id', $student->id)
+            ->latest('date')
+            ->take(7)
+            ->get()
+            ->map(function (DtrLog $log): array {
+                $localTimeIn = $log->time_in?->copy()->setTimezone(config('app.timezone'));
+                $localTimeOut = $log->time_out?->copy()->setTimezone(config('app.timezone'));
+
+                return [
+                    'date' => $log->date?->toDateString(),
+                    'time_in' => $localTimeIn?->format('H:i:s'),
+                    'time_out' => $localTimeOut?->format('H:i:s'),
+                    'total_hours' => (float) $log->total_hours,
+                    'status' => (string) $log->status,
+                    'source' => 'dtr_log',
+                    '_sort' => sprintf(
+                        '%s %s',
+                        $log->date?->toDateString() ?? '0000-00-00',
+                        $localTimeOut?->format('H:i:s') ?? $localTimeIn?->format('H:i:s') ?? '00:00:00'
+                    ),
+                ];
+            });
+
+        $recordRecent = DtrRecord::query()
+            ->where('intern_id', $student->id)
+            ->where('status', '!=', 'rejected')
+            ->latest('date')
+            ->take(7)
+            ->get()
+            ->map(function (DtrRecord $record): array {
+                $timeIn = $record->am_in ?: $record->pm_in;
+                $timeOut = $record->pm_out ?: $record->am_out;
+
+                return [
+                    'date' => $record->date?->toDateString(),
+                    'time_in' => $timeIn,
+                    'time_out' => $timeOut,
+                    'total_hours' => (float) $record->total_hours,
+                    'status' => (string) $record->status,
+                    'source' => 'dtr_record',
+                    '_sort' => sprintf(
+                        '%s %s',
+                        $record->date?->toDateString() ?? '0000-00-00',
+                        $timeOut ?? $timeIn ?? '00:00:00'
+                    ),
+                ];
+            });
+
+        $recentLogs = $legacyRecent
+            ->concat($recordRecent)
+            ->sortByDesc('_sort')
+            ->take(7)
+            ->values()
+            ->map(function (array $row): array {
+                unset($row['_sort']);
+
+                return $row;
+            });
 
         return [
             'student' => [
@@ -94,16 +168,16 @@ class DashboardAnalyticsService
                 'school' => $student->school,
                 'course' => $student->course,
                 'required_hours' => (float) $student->required_hours,
-                'completed_hours' => (float) $student->completed_hours,
-                'remaining_hours' => max(0, round((float) $student->required_hours - (float) $student->completed_hours, 2)),
+                'completed_hours' => $completedHours,
+                'remaining_hours' => max(0, round((float) $student->required_hours - $completedHours, 2)),
                 'internship_status' => $student->internship_status,
             ],
             'attendance' => [
-                'total_logs' => (int) ($summary?->total_logs ?? 0),
-                'total_rendered_hours' => round((float) ($summary?->total_hours ?? 0), 2),
-                'late_count' => (int) ($summary?->total_late ?? 0),
+                'total_logs' => $totalLogs,
+                'total_rendered_hours' => $totalRenderedHours,
+                'late_count' => $lateCount,
             ],
-            'recent_logs' => DtrLog::query()->where('student_id', $student->id)->latest('date')->take(7)->get(),
+            'recent_logs' => $recentLogs,
         ];
     }
 }

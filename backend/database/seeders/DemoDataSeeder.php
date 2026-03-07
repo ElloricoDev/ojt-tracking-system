@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\InternSchedule;
 use App\Models\OjtAssignment;
 use App\Models\Role;
 use App\Models\Student;
@@ -91,6 +92,26 @@ class DemoDataSeeder extends Seeder
                 'start_date' => now()->startOfMonth(),
                 'end_date' => now()->addMonths(4),
                 'status' => 'active',
+            ]
+        );
+
+        InternSchedule::query()->updateOrCreate(
+            ['intern_id' => null],
+            [
+                'start_am' => '08:00:00',
+                'end_am' => '12:00:00',
+                'start_pm' => '13:00:00',
+                'end_pm' => '17:00:00',
+            ]
+        );
+
+        InternSchedule::query()->updateOrCreate(
+            ['intern_id' => $student->id],
+            [
+                'start_am' => '08:00:00',
+                'end_am' => '12:00:00',
+                'start_pm' => '13:00:00',
+                'end_pm' => '17:00:00',
             ]
         );
 
