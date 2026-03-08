@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\StoreAssignmentRequest;
 use App\Http\Requests\Admin\UpdateAssignmentRequest;
 use App\Models\OjtAssignment;
+use App\Models\Supervisor;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Validation\ValidationException;
 
 class AssignmentManagementController extends Controller
 {
@@ -22,7 +24,10 @@ class AssignmentManagementController extends Controller
 
     public function store(StoreAssignmentRequest $request): JsonResponse
     {
-        $assignment = OjtAssignment::query()->create($request->validated());
+        $payload = $request->validated();
+        $payload['company_id'] = $this->resolveCompanyIdFromSupervisor((int) $payload['supervisor_id']);
+
+        $assignment = OjtAssignment::query()->create($payload);
 
         return response()->json([
             'message' => 'Assignment created.',
@@ -32,7 +37,11 @@ class AssignmentManagementController extends Controller
 
     public function update(UpdateAssignmentRequest $request, OjtAssignment $assignment): JsonResponse
     {
-        $assignment->update($request->validated());
+        $payload = $request->validated();
+        $supervisorId = (int) ($payload['supervisor_id'] ?? $assignment->supervisor_id);
+        $payload['company_id'] = $this->resolveCompanyIdFromSupervisor($supervisorId);
+
+        $assignment->update($payload);
 
         return response()->json([
             'message' => 'Assignment updated.',
@@ -47,5 +56,18 @@ class AssignmentManagementController extends Controller
         return response()->json([
             'message' => 'Assignment deleted.',
         ]);
+    }
+
+    private function resolveCompanyIdFromSupervisor(int $supervisorId): int
+    {
+        $supervisor = Supervisor::query()->find($supervisorId);
+
+        if (! $supervisor || ! $supervisor->company_id) {
+            throw ValidationException::withMessages([
+                'supervisor_id' => ['Selected supervisor is not linked to a company.'],
+            ]);
+        }
+
+        return (int) $supervisor->company_id;
     }
 }
