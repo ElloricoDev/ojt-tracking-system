@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import BaseCard from '../components/ui/BaseCard.vue'
 import BaseModal from '../components/ui/BaseModal.vue'
 import BaseTable from '../components/ui/BaseTable.vue'
@@ -56,15 +56,29 @@ const supervisorHeaders = [
 const toDateInput = (value) => (value ? String(value).slice(0, 10) : '')
 const today = () => new Date().toISOString().slice(0, 10)
 
+const selectedSupervisor = computed(() =>
+  supervisors.value.find((row) => Number(row.id) === Number(form.supervisor_id)) || null,
+)
+
+const selectedSupervisorCompanyName = computed(() =>
+  selectedSupervisor.value?.company_name || 'No company linked',
+)
+
+const syncCompanyFromSupervisor = () => {
+  form.company_id = selectedSupervisor.value?.company_id || ''
+}
+
 const resetForm = () => {
   Object.assign(form, {
     student_id: students.value[0]?.id || '',
     supervisor_id: supervisors.value[0]?.id || '',
-    company_id: companies.value[0]?.id || '',
+    company_id: '',
     start_date: today(),
     end_date: '',
     status: 'active',
   })
+
+  syncCompanyFromSupervisor()
 }
 
 const load = async () => {
@@ -84,6 +98,7 @@ const load = async () => {
     ...row,
     name: row.user?.name,
     company: row.company?.company_name,
+    company_name: row.company?.company_name || 'No company',
   }))
 
   companies.value = companiesRes.data || []
@@ -91,7 +106,10 @@ const load = async () => {
 
   if (!form.student_id || !form.supervisor_id || !form.company_id) {
     resetForm()
+    return
   }
+
+  syncCompanyFromSupervisor()
 }
 
 const openCreateModal = () => {
@@ -108,11 +126,13 @@ const openEditModal = (assignment) => {
   Object.assign(form, {
     student_id: assignment.student_id,
     supervisor_id: assignment.supervisor_id,
-    company_id: assignment.company_id,
+    company_id: '',
     start_date: toDateInput(assignment.start_date),
     end_date: toDateInput(assignment.end_date),
     status: assignment.status || 'active',
   })
+
+  syncCompanyFromSupervisor()
 
   showFormModal.value = true
 }
@@ -120,7 +140,7 @@ const openEditModal = (assignment) => {
 const buildPayload = () => ({
   student_id: Number(form.student_id),
   supervisor_id: Number(form.supervisor_id),
-  company_id: Number(form.company_id),
+  company_id: Number(selectedSupervisor.value?.company_id || form.company_id || 0),
   start_date: form.start_date,
   end_date: form.end_date || null,
   status: form.status,
@@ -128,6 +148,10 @@ const buildPayload = () => ({
 
 const save = async () => {
   await saveAction.run(async () => {
+    if (!selectedSupervisor.value?.company_id) {
+      throw new Error('Selected supervisor has no linked company.')
+    }
+
     if (isEditMode.value && selectedAssignmentId.value) {
       await adminService.updateAssignment(selectedAssignmentId.value, buildPayload())
     } else {
@@ -159,6 +183,10 @@ const remove = async () => {
     errorMessage: 'Failed to delete assignment.',
   })
 }
+
+watch(() => form.supervisor_id, () => {
+  syncCompanyFromSupervisor()
+})
 
 onMounted(load)
 </script>
@@ -227,15 +255,18 @@ onMounted(load)
 
         <select v-model="form.supervisor_id" class="w-full rounded border border-slate-300 px-3 py-2" required>
           <option v-for="supervisor in supervisors" :key="supervisor.id" :value="supervisor.id">
-            {{ supervisor.user?.name }} - {{ supervisor.company?.company_name || 'No company' }}
+            {{ supervisor.user?.name }} - {{ supervisor.company_name }}
           </option>
         </select>
 
-        <select v-model="form.company_id" class="w-full rounded border border-slate-300 px-3 py-2" required>
-          <option v-for="company in companies" :key="company.id" :value="company.id">
-            {{ company.company_name }}
-          </option>
-        </select>
+        <input
+          :value="selectedSupervisorCompanyName"
+          class="w-full rounded border border-slate-300 bg-slate-100 px-3 py-2 text-slate-700"
+          disabled
+        />
+        <p class="text-xs text-slate-500">
+          Company is automatically linked from the selected supervisor.
+        </p>
 
         <input v-model="form.start_date" type="date" class="w-full rounded border border-slate-300 px-3 py-2" required />
         <input v-model="form.end_date" type="date" class="w-full rounded border border-slate-300 px-3 py-2" />

@@ -2,6 +2,7 @@
 import { computed, reactive } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthLayout from '../layouts/AuthLayout.vue'
+import AppIcon from '../components/ui/AppIcon.vue'
 import { useAuthStore } from '../stores/auth'
 import { useToastStore } from '../stores/toast'
 
@@ -38,8 +39,16 @@ const submit = async () => {
 
 <template>
   <AuthLayout>
-    <h2 class="mb-2 text-2xl font-bold text-slate-900">OJT DTR Login</h2>
-    <p class="mb-6 text-sm text-slate-500">Secure access for Admin, Supervisor, and Student accounts.</p>
+    <div class="mb-5 flex items-start gap-3">
+      <div class="rounded-xl bg-slate-900 p-2 text-white shadow-sm">
+        <AppIcon name="assignment" :size="18" />
+      </div>
+      <div>
+        <h2 class="mb-1 text-2xl font-bold text-slate-900">OJT DTR Login</h2>
+        <p class="text-sm text-slate-500">Secure access for Admin, Supervisor, and Student accounts.</p>
+      </div>
+    </div>
+
     <p v-if="verifiedNotice" class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
       Email verified successfully. You can now sign in.
     </p>
@@ -50,7 +59,7 @@ const submit = async () => {
         <input
           v-model="form.email"
           type="email"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-cyan-500 focus:outline-none"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-cyan-500 focus:outline-none"
           required
         />
       </label>
@@ -60,14 +69,14 @@ const submit = async () => {
         <input
           v-model="form.password"
           type="password"
-          class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-cyan-500 focus:outline-none"
+          class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-cyan-500 focus:outline-none"
           required
         />
       </label>
 
       <button
         type="submit"
-        class="w-full rounded-lg bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700"
+        class="w-full rounded-lg bg-slate-900 px-4 py-2.5 font-medium text-white shadow-sm hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-70"
         :disabled="auth.loading"
       >
         {{ auth.loading ? 'Signing in...' : 'Sign in' }}

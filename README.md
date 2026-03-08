@@ -98,3 +98,13 @@ Coverage includes:
 - Authentication
 - Student DTR time-in/time-out
 - Supervisor DTR approval/rejection
+
+## Production Deployment
+
+Deployment templates and step-by-step guide are available at:
+
+- `docs/DEPLOYMENT.md`
+- `deploy/nginx/`
+- `deploy/systemd/`
+- `scripts/deploy-backend.sh`
+- `scripts/deploy-frontend.sh`

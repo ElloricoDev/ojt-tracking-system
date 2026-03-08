@@ -7,6 +7,25 @@ export function useAsyncAction() {
   const message = ref('')
   const toast = useToastStore()
 
+  const extractErrorMessage = (err, fallbackMessage) => {
+    const responseData = err?.response?.data
+
+    if (responseData?.errors && typeof responseData.errors === 'object') {
+      const firstField = Object.keys(responseData.errors)[0]
+      const firstError = firstField ? responseData.errors[firstField]?.[0] : null
+
+      if (typeof firstError === 'string' && firstError.trim()) {
+        return firstError
+      }
+    }
+
+    if (typeof responseData?.message === 'string' && responseData.message.trim()) {
+      return responseData.message
+    }
+
+    return fallbackMessage || 'Request failed.'
+  }
+
   const run = async (action, options = {}) => {
     loading.value = true
     error.value = ''
@@ -30,7 +49,7 @@ export function useAsyncAction() {
 
       return result
     } catch (err) {
-      error.value = err.response?.data?.message || options.errorMessage || 'Request failed.'
+      error.value = extractErrorMessage(err, options.errorMessage)
 
       if (options.toastError !== false) {
         toast.show(error.value, 'error', { duration: options.toastDuration })

@@ -1,0 +1,15 @@
+[Unit]
+Description=OJT Tracking Laravel Queue Worker
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+Restart=always
+RestartSec=5
+WorkingDirectory=/var/www/ojt-tracking-system/backend
+ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --timeout=120 --max-time=3600
+
+[Install]
+WantedBy=multi-user.target

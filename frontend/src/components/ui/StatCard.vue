@@ -16,10 +16,11 @@ defineProps({
 </script>
 
 <template>
-  <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+  <article class="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <div class="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-slate-100/70" />
     <div class="mb-3 flex items-center justify-between">
       <div class="h-1.5 w-20 rounded-full bg-gradient-to-r" :class="accent" />
-      <div v-if="icon" class="rounded-lg bg-slate-100 p-2 text-slate-600">
+      <div v-if="icon" class="rounded-lg bg-slate-100 p-2 text-slate-600 shadow-sm">
         <AppIcon :name="icon" :size="16" />
       </div>
     </div>

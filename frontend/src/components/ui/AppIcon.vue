@@ -109,6 +109,27 @@ const icons = {
     'M12 16h.01',
     'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z',
   ],
+  plus: [
+    'M12 5v14',
+    'M5 12h14',
+  ],
+  edit: [
+    'M12 20h9',
+    'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z',
+  ],
+  trash: [
+    'M3 6h18',
+    'M8 6V4h8v2',
+    'M6 6l1 14h10l1-14',
+  ],
+  mail: [
+    'M4 6h16v12H4z',
+    'M4 8l8 6 8-6',
+  ],
+  refresh: [
+    'M20 11a8 8 0 1 0 2 5',
+    'M20 4v7h-7',
+  ],
 }
 
 const paths = computed(() => icons[props.name] || icons.alertCircle)

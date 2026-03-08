@@ -42,6 +42,14 @@ export const adminService = {
     const { data } = await api.get('/admin/students', { params })
     return data
   },
+  async interns(params = {}) {
+    const { data } = await api.get('/admin/interns', { params })
+    return data
+  },
+  async dtrReports(params = {}) {
+    const { data } = await api.get('/admin/dtr-reports', { params })
+    return data
+  },
   async supervisors(params = {}) {
     const { data } = await api.get('/admin/supervisors', { params })
     return data

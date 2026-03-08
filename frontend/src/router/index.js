@@ -19,43 +19,49 @@ const routes = [
     path: '/login',
     name: 'login',
     component: LoginPage,
-    meta: { layout: 'auth', guestOnly: true },
+    meta: { layout: 'auth', guestOnly: true, title: 'Login' },
   },
   {
     path: '/verify-email',
     name: 'verify-email',
     component: VerifyEmailPage,
-    meta: { layout: 'auth', requiresAuth: true },
+    meta: { layout: 'auth', requiresAuth: true, title: 'Verify Email' },
   },
   {
     path: '/admin/dashboard',
+    name: 'admin-dashboard',
     component: AdminDashboardPage,
-    meta: { roles: ['admin'] },
+    meta: { roles: ['admin'], title: 'Admin Dashboard' },
   },
   {
     path: '/supervisor/dashboard',
+    name: 'supervisor-dashboard',
     component: SupervisorDashboardPage,
-    meta: { roles: ['supervisor'] },
+    meta: { roles: ['supervisor'], title: 'Supervisor Dashboard' },
   },
   {
     path: '/student/dashboard',
+    name: 'student-dashboard',
     component: StudentDashboardPage,
-    meta: { roles: ['student'] },
+    meta: { roles: ['student', 'intern'], title: 'Student Dashboard' },
   },
   {
     path: '/dtr',
+    name: 'dtr',
     component: DtrPage,
-    meta: { roles: ['student', 'supervisor'] },
+    meta: { roles: ['student', 'intern', 'supervisor'], title: 'DTR Logs' },
   },
   {
     path: '/daily-reports',
+    name: 'daily-reports',
     component: DailyReportsPage,
-    meta: { roles: ['student', 'supervisor'] },
+    meta: { roles: ['student', 'intern', 'supervisor'], title: 'Daily Reports' },
   },
   {
     path: '/assignment-management',
+    name: 'assignment-management',
     component: InternManagementPage,
-    meta: { roles: ['admin'] },
+    meta: { roles: ['admin'], title: 'Assignment Management' },
   },
   {
     path: '/intern-management',
@@ -63,23 +69,27 @@ const routes = [
   },
   {
     path: '/company-management',
+    name: 'company-management',
     component: CompanyManagementPage,
-    meta: { roles: ['admin'] },
+    meta: { roles: ['admin'], title: 'Company Management' },
   },
   {
     path: '/user-management',
+    name: 'user-management',
     component: UserManagementPage,
-    meta: { roles: ['admin'] },
+    meta: { roles: ['admin'], title: 'User Management' },
   },
   {
     path: '/system-settings',
+    name: 'system-settings',
     component: SystemSettingsPage,
-    meta: { roles: ['admin'] },
+    meta: { roles: ['admin'], title: 'System Settings' },
   },
   {
     path: '/reports',
+    name: 'reports',
     component: ReportsPage,
-    meta: { roles: ['admin'] },
+    meta: { roles: ['admin'], title: 'Reports' },
   },
   {
     path: '/:pathMatch(.*)*',
@@ -92,9 +102,26 @@ const router = createRouter({
   routes,
 })
 
+const APP_TITLE = 'OJT DTR Tracking System'
+const TAB_ICON_BY_ROUTE = {
+  login: '🔐',
+  'verify-email': '✉️',
+  'admin-dashboard': '📊',
+  'supervisor-dashboard': '🧑‍💼',
+  'student-dashboard': '🎓',
+  dtr: '🕒',
+  'daily-reports': '📝',
+  'assignment-management': '🧩',
+  'company-management': '🏢',
+  'user-management': '👥',
+  'system-settings': '⚙️',
+  reports: '📁',
+}
+
 const homeByRole = (role) => {
   if (role === 'admin') return '/admin/dashboard'
   if (role === 'supervisor') return '/supervisor/dashboard'
+  if (role === 'intern') return '/student/dashboard'
   return '/student/dashboard'
 }
 
@@ -140,6 +167,12 @@ router.beforeEach(async (to) => {
   }
 
   return true
+})
+
+router.afterEach((to) => {
+  const title = to.meta?.title || 'Dashboard'
+  const icon = TAB_ICON_BY_ROUTE[to.name] || '📘'
+  document.title = `${icon} ${title} | ${APP_TITLE}`
 })
 
 export default router
