@@ -8,6 +8,8 @@ use App\Models\OjtAssignment;
 use App\Models\Student;
 use App\Models\Supervisor;
 use App\Repositories\Contracts\StudentRepositoryInterface;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Cache;
 
 class DashboardAnalyticsService
@@ -20,38 +22,105 @@ class DashboardAnalyticsService
 
     public function adminPayload(): array
     {
-        return Cache::remember('dashboard:admin:v1', now()->addMinutes(2), function (): array {
-            $attendanceTrends = DtrLog::query()
+        return Cache::remember('dashboard:admin:v3', now()->addMinutes(2), function (): array {
+            $legacyAttendanceTrends = DtrLog::query()
                 ->selectRaw('date, SUM(total_hours) as rendered_hours, COUNT(*) as total_logs')
                 ->groupBy('date')
-                ->orderBy('date', 'desc')
-                ->limit(14)
                 ->get()
-                ->reverse()
+                ->map(fn (DtrLog $log): array => [
+                    'date' => $this->normalizeDateKey($log->getRawOriginal('date') ?: $log->date),
+                    'rendered_hours' => (float) ($log->rendered_hours ?? 0),
+                    'total_logs' => (int) ($log->total_logs ?? 0),
+                ]);
+
+            $recordAttendanceTrends = DtrRecord::query()
+                ->where('status', '!=', 'rejected')
+                ->selectRaw('date, SUM(total_hours) as rendered_hours, COUNT(*) as total_logs')
+                ->groupBy('date')
+                ->get()
+                ->map(fn (DtrRecord $record): array => [
+                    'date' => $this->normalizeDateKey($record->getRawOriginal('date') ?: $record->date),
+                    'rendered_hours' => (float) ($record->rendered_hours ?? 0),
+                    'total_logs' => (int) ($record->total_logs ?? 0),
+                ]);
+
+            $attendanceTrends = $legacyAttendanceTrends
+                ->concat($recordAttendanceTrends)
+                ->filter(fn (array $row): bool => $row['date'] !== '')
+                ->groupBy('date')
+                ->map(function ($rows, string $date): array {
+                    return [
+                        'date' => $date,
+                        'rendered_hours' => round((float) $rows->sum('rendered_hours'), 2),
+                        'total_logs' => (int) $rows->sum('total_logs'),
+                    ];
+                })
+                ->sortKeys()
+                ->take(-14)
                 ->values();
 
-            $lateTrends = DtrLog::query()
+            $legacyLateTrends = DtrLog::query()
                 ->selectRaw('date, SUM(CASE WHEN is_late = 1 THEN 1 ELSE 0 END) as late_count')
                 ->groupBy('date')
-                ->orderBy('date', 'desc')
-                ->limit(14)
                 ->get()
-                ->reverse()
+                ->map(fn (DtrLog $log): array => [
+                    'date' => $this->normalizeDateKey($log->getRawOriginal('date') ?: $log->date),
+                    'late_count' => (int) ($log->late_count ?? 0),
+                ]);
+
+            $recordLateTrends = DtrRecord::query()
+                ->where('status', '!=', 'rejected')
+                ->selectRaw("date, SUM(CASE WHEN LOWER(COALESCE(remarks, '')) LIKE '%late%' THEN 1 ELSE 0 END) as late_count")
+                ->groupBy('date')
+                ->get()
+                ->map(fn (DtrRecord $record): array => [
+                    'date' => $this->normalizeDateKey($record->getRawOriginal('date') ?: $record->date),
+                    'late_count' => (int) ($record->late_count ?? 0),
+                ]);
+
+            $lateTrends = $legacyLateTrends
+                ->concat($recordLateTrends)
+                ->filter(fn (array $row): bool => $row['date'] !== '')
+                ->groupBy('date')
+                ->map(function ($rows, string $date): array {
+                    return [
+                        'date' => $date,
+                        'late_count' => (int) $rows->sum('late_count'),
+                    ];
+                })
+                ->sortKeys()
+                ->take(-14)
                 ->values();
+
+            $totalRenderedHours = round(
+                (float) DtrLog::query()->sum('total_hours')
+                + (float) DtrRecord::query()->where('status', '!=', 'rejected')->sum('total_hours'),
+                2
+            );
+
+            $totalAttendanceLogs = DtrLog::query()->count()
+                + DtrRecord::query()->where('status', '!=', 'rejected')->count();
+
+            $totalLateAttendance = DtrLog::query()->where('is_late', true)->count()
+                + DtrRecord::query()
+                    ->where('status', '!=', 'rejected')
+                    ->whereRaw("LOWER(COALESCE(remarks, '')) LIKE '%late%'")
+                    ->count();
 
             return [
                 'stats' => [
                     'total_students' => Student::query()->count(),
                     'total_supervisors' => Supervisor::query()->count(),
                     'active_internships' => OjtAssignment::query()->where('status', 'active')->count(),
-                    'attendance_logs' => DtrLog::query()->count(),
-                    'late_attendance' => DtrLog::query()->where('is_late', true)->count(),
+                    'attendance_logs' => $totalAttendanceLogs,
+                    'late_attendance' => $totalLateAttendance,
+                    'total_rendered_hours' => $totalRenderedHours,
                 ],
                 'charts' => [
                     'attendance_trends' => $attendanceTrends,
                     'late_statistics' => $lateTrends,
                     'hours_distribution' => [
-                        'rendered_hours' => round((float) DtrLog::query()->sum('total_hours'), 2),
+                        'rendered_hours' => $totalRenderedHours,
                         'required_hours' => round((float) Student::query()->sum('required_hours'), 2),
                     ],
                 ],
@@ -179,5 +248,18 @@ class DashboardAnalyticsService
             ],
             'recent_logs' => $recentLogs,
         ];
+    }
+
+    private function normalizeDateKey(mixed $value): string
+    {
+        if ($value instanceof CarbonInterface) {
+            return $value->toDateString();
+        }
+
+        if (is_string($value) && $value !== '') {
+            return Carbon::parse($value)->toDateString();
+        }
+
+        return '';
     }
 }
